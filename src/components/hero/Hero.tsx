@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAudience } from "@/components/audience/AudienceProvider";
 import { CopyText } from "@/components/audience/RichText";
 
@@ -11,9 +11,19 @@ export default function Hero() {
   const [ready, setReady] = useState(false);
   const { copy, version } = useAudience();
   const [l1, l2, l3] = copy.hero;
+  // Pause the 3D render loop while the hero is off-screen so scrolling stays smooth.
+  const section = useRef<HTMLElement>(null);
+  const [onScreen, setOnScreen] = useState(true);
+  useEffect(() => {
+    const el = section.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting), { rootMargin: "100px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   return (
-    <section className="relative h-svh min-h-[560px] w-full overflow-hidden">
+    <section ref={section} className="relative h-svh min-h-[560px] w-full overflow-hidden">
       <h1 className="sr-only">Bhautik Prajapati, AI engineer. I build AI that people actually use.</h1>
 
       {/* Server-rendered headline shown until the 3D one is ready */}
@@ -31,7 +41,7 @@ export default function Hero() {
       </div>
 
       <div className={`absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}>
-        <GlassScene lines={copy.hero} version={version} onReady={() => setReady(true)} />
+        <GlassScene lines={copy.hero} version={version} active={onScreen} onReady={() => setReady(true)} />
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between px-5 pb-6 text-[13px] leading-snug text-ink-soft sm:px-8">

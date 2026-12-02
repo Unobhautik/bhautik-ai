@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { AgentEvent, AgentId } from "@/app/api/agents/route";
 import Character, { AGENTS } from "./Character";
 
@@ -27,12 +27,6 @@ export default function Desk({ aiOn }: { aiOn: boolean }) {
   const flights = useRef<HTMLDivElement>(null);
   const run = useRef(0);
   const nid = useRef(0);
-  const log = useRef<HTMLOListElement>(null);
-
-  useEffect(() => {
-    log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" });
-  }, [notes, final]);
-
   /** Animate a paper slip flying from one character to another. */
   async function fly(from: AgentId, to: AgentId, text: string) {
     const host = flights.current;
@@ -170,7 +164,7 @@ export default function Desk({ aiOn }: { aiOn: boolean }) {
               e.preventDefault();
               start(task);
             }}
-            className="border-t border-line bg-paper/80 p-4 backdrop-blur-sm sm:p-5"
+            className="border-t border-line bg-paper p-4 sm:p-5"
           >
             <label className="flex items-center gap-3 rounded-full border border-line bg-paper py-1.5 pl-5 pr-1.5 focus-within:border-ink/40">
               <input
@@ -207,7 +201,7 @@ export default function Desk({ aiOn }: { aiOn: boolean }) {
         </div>
 
         {/* Notes + result */}
-        <ol ref={log} className="max-h-[560px] space-y-3 overflow-y-auto p-4 sm:p-6" aria-live="polite" data-lenis-prevent>
+        <ol className="space-y-3 p-4 sm:p-6" aria-live="polite">
           {!notes.length && !final && !error && (
             <li className="pt-6 text-[14px] leading-relaxed text-ink-soft">
               Their notes to each other land here, so you can see who did what. They&apos;re real

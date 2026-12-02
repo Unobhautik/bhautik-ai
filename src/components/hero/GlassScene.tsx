@@ -162,14 +162,17 @@ function Lens() {
 export default function GlassScene({
   lines,
   version,
+  active = true,
   onReady,
 }: {
   lines: [string, string, string];
   version: number;
+  active?: boolean;
   onReady: () => void;
 }) {
   return (
     <Canvas
+      frameloop={active ? "always" : "never"}
       camera={{ position: [0, 0, 9], fov: 40 }}
       dpr={[1, 2]}
       gl={{ antialias: true, toneMapping: THREE.NoToneMapping }}
