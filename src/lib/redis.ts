@@ -2,10 +2,12 @@
  * Tiny Upstash Redis REST client (free tier). Returns null when not configured,
  * so callers can fall back to local/in-memory behaviour in development.
  */
-const cfg = () =>
-  process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
-    ? { url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN }
-    : null;
+// Accepts Upstash's own names or the KV_* names the Vercel Marketplace integration creates.
+const cfg = () => {
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+  return url && token ? { url, token } : null;
+};
 
 export const redisEnabled = () => cfg() !== null;
 
