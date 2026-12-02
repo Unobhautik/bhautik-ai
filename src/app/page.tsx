@@ -38,7 +38,9 @@ export default function Home() {
       <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between px-5 py-5 text-[13px] mix-blend-difference text-white sm:px-8">
         <a href="#top" className="flex items-center gap-2">
           <span className="size-2 rounded-full bg-[#00b2ff]" />
-          Bhautik<span className="hidden sm:inline"> Prajapati</span>
+          <span>
+            Bhautik<span className="hidden sm:inline"> Prajapati</span>
+          </span>
         </a>
         <nav className="flex items-center gap-4 sm:gap-7">
           <a href="#work" className="hover:opacity-60">Work</a>
