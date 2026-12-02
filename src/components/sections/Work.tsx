@@ -160,14 +160,24 @@ export default function Work() {
       pos.current.tx = e.clientX;
       pos.current.ty = e.clientY;
     };
+    const W = 300;
+    const H = 210;
+    const GAP = 24;
+    const TOP = 76; // stay clear of the fixed header
+    const EDGE = 16;
     const loop = () => {
       const p = pos.current;
-      const dx = p.tx - p.x;
+      // Where the card wants to be: right of the cursor, vertically centred on it,
+      // flipped to the left near the right edge and clamped inside the viewport.
+      let gx = p.tx + GAP;
+      if (gx + W > window.innerWidth - EDGE) gx = p.tx - GAP - W;
+      const gy = Math.min(Math.max(p.ty - H / 2, TOP), window.innerHeight - H - EDGE);
+      const dx = gx - p.x;
       p.x += dx * 0.14;
-      p.y += (p.ty - p.y) * 0.14;
+      p.y += (gy - p.y) * 0.14;
       if (card.current) {
         const tilt = Math.max(-8, Math.min(8, dx * 0.08));
-        card.current.style.transform = `translate3d(${p.x + 24}px, ${p.y - 110}px, 0) rotate(${tilt - 2}deg)`;
+        card.current.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) rotate(${tilt - 2}deg)`;
       }
       raf = requestAnimationFrame(loop);
     };
