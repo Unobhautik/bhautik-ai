@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+/* ── Paper & ink ─────────────────────────────────────────────── */
+:root {
+  --paper: #fafaf7;
+  --ink: #121211;
+  --ink-soft: #5b5954;
+  --line: rgb(18 18 17 / 0.12);
+  --signal: #ff4d00; /* used sparingly: one dot, one underline */
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-signal: var(--signal);
+
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-hand: var(--font-nanum), "Segoe Print", cursive;
+}
+
+html {
+  background: var(--paper);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Fraunces: soft, slightly wonky optical serif for display sizes.
+   In a layer so Tailwind utilities can override spacing per use. */
+@layer components {
+  .display {
+    font-family: var(--font-serif);
+    font-variation-settings: "SOFT" 50, "WONK" 0, "opsz" 144;
+    letter-spacing: -0.035em;
+    line-height: 0.92;
+  }
+  .display em {
+    font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144;
+  }
+}
+
+/* Words re-entering after the dial rewrites the page */
+@keyframes word-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(0.25em);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+.word {
+  display: inline-block;
+  animation: word-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 22ms);
+}
+
+/* Hand-drawn underline that draws itself */
+.scribble path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.2s;
+}
+.scribble[data-on="true"] path {
+  stroke-dashoffset: 0;
+}
+
+/* Little agents */
+@keyframes bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(-2deg); }
+}
+@keyframes blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes dot {
+  0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+.agent-eye { transform-box: fill-box; transform-origin: center; animation: blink 4.2s infinite; }
+.agent-bob { animation: bob 0.9s ease-in-out infinite; }
+.think-dot { animation: dot 1s infinite; }
+
+/* Postcards */
+@keyframes land {
+  from { opacity: 0; transform: translateY(-40px) rotate(var(--r)) scale(1.08); }
+  to { opacity: 1; transform: rotate(var(--r)); }
+}
+.card-land { animation: land 0.8s cubic-bezier(0.2, 0.8, 0.2, 1.1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
