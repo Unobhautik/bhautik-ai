@@ -71,6 +71,38 @@ const CoverMeals = () => (
   </svg>
 );
 
+/** Touch screens have no hover: show the cover inline, and let it settle in as it scrolls into view. */
+function InlineCover({ Cover, i }: { Cover: Project["Cover"]; i: number }) {
+  const el = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const node = el.current;
+    if (!node) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setSeen(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px -15% 0px" }
+    );
+    io.observe(node);
+    return () => io.disconnect();
+  }, []);
+  const r = i % 2 ? 1.5 : -1.5;
+  return (
+    <div
+      ref={el}
+      aria-hidden
+      className="mt-5 aspect-[10/7] w-full max-w-sm overflow-hidden rounded-[6px] shadow-[0_24px_48px_-24px_rgb(18_18_17/0.4)] transition-[opacity,transform] duration-700 [transition-timing-function:cubic-bezier(.2,1.1,.3,1)] [@media(hover:hover)]:hidden"
+      style={{ opacity: seen ? 1 : 0, transform: seen ? `rotate(${r}deg)` : `translateY(24px) rotate(${r * 3}deg) scale(.96)` }}
+    >
+      <Cover />
+    </div>
+  );
+}
+
 const PROJECTS: Project[] = [
   {
     title: "Pipeline failure explainer",
@@ -122,6 +154,7 @@ export default function Work() {
 
   // Card trails the cursor with a little lag, and leans into the movement
   useEffect(() => {
+    if (!window.matchMedia("(hover: hover)").matches) return;
     let raf = 0;
     const onMove = (e: PointerEvent) => {
       pos.current.tx = e.clientX;
@@ -168,12 +201,12 @@ export default function Work() {
             data-row={i}
             onPointerEnter={() => setHover(i)}
             className={`group grid grid-cols-[2.5rem_1fr] gap-x-4 border-b border-line py-6 transition-opacity duration-300 lg:grid-cols-[3rem_1fr_16rem_4rem] lg:items-baseline sm:py-8 ${
-              hover !== null && hover !== i ? "sm:opacity-30" : ""
+              hover !== null && hover !== i ? "[@media(hover:hover)]:opacity-30" : ""
             }`}
           >
             <span className="pt-2 text-[13px] tabular-nums text-ink-soft lg:pt-0">{String(i + 1).padStart(2, "0")}</span>
             <div>
-              <h3 className="display text-[clamp(2rem,5.5vw,4.5rem)] transition-transform duration-500 ease-out sm:group-hover:translate-x-3">
+              <h3 className="display text-[clamp(2rem,5.5vw,4.5rem)] transition-transform duration-500 ease-out [@media(hover:hover)]:group-hover:translate-x-3">
                 {p.title}
               </h3>
               <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-soft">
@@ -183,6 +216,7 @@ export default function Work() {
                 {p.where}
                 {p.year !== "—" && ` · ${p.year}`}
               </p>
+              <InlineCover Cover={p.Cover} i={i} />
             </div>
             <span className="hidden text-[13px] leading-snug text-ink-soft lg:block">
               {p.where}
@@ -194,11 +228,11 @@ export default function Work() {
         ))}
       </ul>
 
-      {/* Floating preview (pointer devices only) */}
+      {/* Floating preview (devices that can hover) */}
       <div
         ref={card}
         aria-hidden
-        className="pointer-events-none fixed left-0 top-0 z-40 hidden h-[210px] w-[300px] sm:block"
+        className="pointer-events-none fixed left-0 top-0 z-40 hidden h-[210px] w-[300px] [@media(hover:hover)]:block"
       >
         {PROJECTS.map((p, i) => (
           <div
