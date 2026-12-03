@@ -45,3 +45,6 @@ next-env.d.ts
 
 # local postcard storage (dev only)
 /.data
+
+# local marketing images
+/linkedin
