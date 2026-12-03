@@ -7,7 +7,7 @@ import {
   MeshTransmissionMaterial,
   Text,
 } from "@react-three/drei";
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
 const PAPER = "#fafaf7";
@@ -87,9 +87,12 @@ function Geometry({ shape }: { shape: Shape }) {
   return <torusGeometry args={[1, 0.36, 96, 192]} />;
 }
 
+/** Touch screens have no cursor to follow, so the glass is dragged instead. */
+const isTouchDevice = () => typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
+
 function Lens() {
   const ref = useRef<THREE.Mesh>(null);
-  const { viewport, size } = useThree();
+  const { viewport, size, gl, camera } = useThree();
   const [shape, setShape] = useState<Shape>("torus");
   const pop = useRef(1);
   const touched = useRef(false);
@@ -97,20 +100,101 @@ function Lens() {
   const base = Math.min(0.62, viewport.width / 13);
   const target = useMemo(() => new THREE.Vector3(), []);
 
+  // Touch state: where the visitor left the glass, and whether a finger is holding it
+  const [touch] = useState(isTouchDevice);
+  const placed = useMemo(() => new THREE.Vector3(0, 0, 1.6), []);
+  const hold = useRef({ dragging: false, placed: false, x: 0, y: 0, t: 0, moved: false, onLens: false });
+  const vp = useRef(viewport);
+  vp.current = viewport;
+
+  useEffect(() => {
+    if (!touch) return;
+    const el = gl.domElement;
+    const toWorld = (cx: number, cy: number) => {
+      const r = el.getBoundingClientRect();
+      const nx = ((cx - r.left) / r.width) * 2 - 1;
+      const ny = -((cy - r.top) / r.height) * 2 + 1;
+      placed.set((nx * vp.current.width) / 2, (ny * vp.current.height) / 2, 1.6);
+    };
+    // Is the finger on (or close to) the glass? Generous radius: fingers are big, the glass is small.
+    const onGlass = (cx: number, cy: number) => {
+      const m = ref.current;
+      if (!m) return false;
+      const r = el.getBoundingClientRect();
+      const p = m.position.clone().project(camera);
+      const sx = r.left + ((p.x + 1) / 2) * r.width;
+      const sy = r.top + ((1 - p.y) / 2) * r.height;
+      const radius = Math.max(56, ((m.scale.x * 1.4) / vp.current.width) * r.width * 1.3);
+      return Math.hypot(cx - sx, cy - sy) < radius;
+    };
+
+    const start = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      const t0 = e.touches[0];
+      const h = hold.current;
+      h.x = t0.clientX;
+      h.y = t0.clientY;
+      h.t = performance.now();
+      h.moved = false;
+      h.onLens = onGlass(t0.clientX, t0.clientY);
+      h.dragging = h.onLens;
+    };
+    const move = (e: TouchEvent) => {
+      const h = hold.current;
+      const t0 = e.touches[0];
+      if (!t0) return;
+      if (Math.hypot(t0.clientX - h.x, t0.clientY - h.y) > 8) h.moved = true;
+      if (!h.dragging) return; // let the page scroll
+      e.preventDefault(); // holding the glass: the page stays put
+      touched.current = h.placed = true;
+      toWorld(t0.clientX, t0.clientY);
+    };
+    const end = (e: TouchEvent) => {
+      const h = hold.current;
+      const quick = !h.moved && performance.now() - h.t < 350;
+      if (quick && h.onLens) next();
+      else if (quick) {
+        // Tap on empty space: the glass glides there
+        const t0 = e.changedTouches[0];
+        if (t0) {
+          toWorld(t0.clientX, t0.clientY);
+          touched.current = h.placed = true;
+        }
+      }
+      h.dragging = false;
+    };
+
+    el.addEventListener("touchstart", start, { passive: true });
+    el.addEventListener("touchmove", move, { passive: false });
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+    return () => {
+      el.removeEventListener("touchstart", start);
+      el.removeEventListener("touchmove", move);
+      el.removeEventListener("touchend", end);
+      el.removeEventListener("touchcancel", end);
+    };
+  }, [touch, gl, camera, placed]);
+
   useFrame((state, delta) => {
     const m = ref.current;
     if (!m) return;
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
 
-    if (state.pointer.x !== 0 || state.pointer.y !== 0) touched.current = true;
-    if (touched.current) {
+    if (!touch && (state.pointer.x !== 0 || state.pointer.y !== 0)) touched.current = true;
+    const held = hold.current;
+    if (touch && held.placed) {
+      // Stays where the visitor left it, breathing gently
+      target.set(placed.x, placed.y + (held.dragging ? 0 : Math.sin(t * 1.2) * 0.04), 1.6);
+    } else if (!touch && touched.current) {
       target.set((state.pointer.x * viewport.width) / 2, (state.pointer.y * viewport.height) / 2, 1.6);
     } else {
-      // Idle drift until the visitor moves (and always gentle on touch screens)
+      // Idle drift until the visitor moves or places it
       target.set(Math.sin(t * 0.35) * viewport.width * 0.22, Math.cos(t * 0.27) * viewport.height * 0.12, 1.6);
     }
-    m.position.lerp(target, Math.min(1, dt * (mobile ? 2 : 3.2)));
+    const speed = touch ? (held.dragging ? 14 : 4) : mobile ? 2 : 3.2;
+    m.position.lerp(target, Math.min(1, dt * speed));
 
     // Tilt toward the direction of travel, plus a slow idle spin
     const vx = target.x - m.position.x;
@@ -133,7 +217,7 @@ function Lens() {
     <mesh
       ref={ref}
       position={[0, 0, 1.6]}
-      onClick={next}
+      onClick={touch ? undefined : next}
       onPointerOver={() => (document.body.style.cursor = "pointer")}
       onPointerOut={() => (document.body.style.cursor = "")}
     >

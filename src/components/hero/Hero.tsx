@@ -44,11 +44,16 @@ export default function Hero() {
         <GlassScene lines={copy.hero} version={version} active={onScreen} onReady={() => setReady(true)} />
       </div>
 
+      {/* Touch screens: no cursor, so say how to play with it */}
+      <p className="pointer-events-none absolute inset-x-0 bottom-28 text-center text-[13px] text-ink-soft [@media(hover:hover)]:hidden">
+        Drag the glass. <span className="text-ink">Tap it.</span>
+      </p>
+
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between px-5 pb-6 text-[13px] leading-snug text-ink-soft sm:px-8">
         <p className="max-w-[16rem]">
           <CopyText field="heroNote" />
         </p>
-        <p className="hidden text-center sm:block">
+        <p className="hidden text-center sm:[@media(hover:hover)]:block">
           Move the glass around. <span className="text-ink">Click it.</span>
         </p>
         <span className="w-24" aria-hidden />
