@@ -7,6 +7,7 @@ import { CopyText } from "@/components/audience/RichText";
 import SmoothScroll from "@/components/ui/SmoothScroll";
 import Desk from "@/components/agents/Desk";
 import PostcardWall from "@/components/postcards/PostcardWall";
+import Logo from "@/components/ui/Logo";
 
 const aiOn = Boolean(process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY);
 
@@ -37,7 +38,8 @@ export default function Home() {
 
       <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between px-5 py-5 text-[13px] mix-blend-difference text-white sm:px-8">
         <a href="#top" className="flex items-center gap-2">
-          <span className="size-2 rounded-full bg-[#00b2ff]" />
+          {/* Header is mix-blend-difference: #00b2ff renders as the orange signal on paper */}
+          <Logo className="h-[21px] w-auto" dot="#00b2ff" />
           <span>
             Bhautik<span className="hidden sm:inline"> Prajapati</span>
           </span>

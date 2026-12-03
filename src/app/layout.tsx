@@ -21,10 +21,24 @@ const schibsted = Schibsted_Grotesk({
   subsets: ["latin"],
 });
 
+const SITE = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000";
+
+const DESCRIPTION =
+  "AI engineer in Ahmedabad building LLM applications, agents and RAG systems that people actually use.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: "Bhautik Prajapati — AI Engineer",
-  description:
-    "AI engineer in Ahmedabad building LLM applications, agents and RAG systems that people actually use.",
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "Bhautik Prajapati",
+    title: "Bhautik Prajapati — AI Engineer",
+    description: DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
